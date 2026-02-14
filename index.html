@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PAMSHIELD | Naegleria fowleri Risk Assessment</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        :root {
+            --primary: #00b4d8;
+            --primary-dark: #0077b6;
+            --danger: #e63946;
+            --warning: #fca311;
+            --success: #2a9d8f;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #343a40;
+            --text-light: #6c757d;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+
+        /* Header */
+        header {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            color: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 { margin: 0; font-size: 1.8rem; }
+        .subtitle { opacity: 0.9; font-size: 0.9rem; font-weight: 300; }
+
+        /* Card Styles */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: var(--primary-dark);
+            border-bottom: 2px solid #f1f1f1;
+            padding-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        /* Inputs Grid */
+        .sensors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .sensor-input {
+            background: #fdfdfd;
+            border: 1px solid #eee;
+            padding: 15px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .sensor-input:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .input-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .input-value {
+            color: var(--primary-dark);
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #ddd;
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            transition: background .15s ease-in-out;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: var(--primary-dark);
+        }
+
+        .sensor-info {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-top: 5px;
+        }
+
+        /* Dashboard/Sidebar */
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .gauge-container {
+            position: relative;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .risk-score-display {
+            text-align: center;
+            position: absolute;
+            top: 55%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .risk-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .risk-label {
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 5px;
+        }
+
+        /* Risk Levels */
+        .risk-low { color: var(--success); }
+        .risk-moderate { color: var(--warning); }
+        .risk-high { color: #e76f51; }
+        .risk-critical { color: var(--danger); }
+
+        .analysis-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .analysis-item {
+            padding: 10px;
+            border-left: 4px solid #ddd;
+            background: #f8f9fa;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+        }
+
+        .analysis-item.danger { border-left-color: var(--danger); background: #fff5f5; }
+        .analysis-item.warning { border-left-color: var(--warning); background: #fffdf5; }
+        .analysis-item.safe { border-left-color: var(--success); background: #f0fff4; }
+
+        /* Cloud Mode Styles */
+        .btn-cloud {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.5);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .btn-cloud:hover { background: rgba(255,255,255,0.3); }
+        .btn-cloud.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 0 15px rgba(255,255,255,0.6);
+        }
+        .sensor-input.locked {
+            opacity: 0.6;
+            pointer-events: none;
+            position: relative;
+            background: #f4f4f4;
+        }
+        .sensor-input.locked::after {
+            content: '☁ Syncing';
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            font-size: 0.7rem;
+            background: var(--primary);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+        .pulse { animation: pulse-animation 2s infinite; }
+        @keyframes pulse-animation {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+            .dashboard { order: -1; } /* Show gauge first on mobile */
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>PAMSHIELD</h1>
+            <div class="subtitle">AI based risk assessment for <i>Naegleria fowleri in aquatic units</i></div>
+        </div>
+        <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end;">
+            <div style="font-size: 0.8rem; opacity: 0.8;">v1.1.0 Cloud Enabled</div>
+            <button id="cloudBtn" class="btn-cloud" onclick="toggleCloudMode()">
+                <span id="cloudIcon">☁️</span> <span id="cloudText">Connect Cloud</span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <div class="card">
+            <h2>Environmental Sensors</h2>
+            <div class="sensors-grid">
+                
+                <!-- Water Temp -->
+                <div class="sensor-input">
+                    <div class="input-header">
+                        <span>Water Temp</span>
+                        <span class="input-value" id="val-temp">30°C</span>
+                    </div>
+                    <input type="range" id="input-temp" min="0" max="60" step="0.5" value="30">
+                    <div class="sensor-info">Optimum growth range: 25°C - 46°C</div>
+                </div>
+
+                <!-- Chlorine -->
+                <div class="sensor-input">
+                    <div class="input-header">
+                        <span>Free Chlorine</span>
+                        <span class="input-value" id="val-cl">0.1 mg/L</span>
+                    </div>
+                    <input type="range" id="input-cl" min="0" max="3.0" step="0.1" value="0.1">
+                    <div class="sensor-info">>0.5 mg/L is generally inhibitory</div>
+                </div>
+
+                <!-- Turbidity -->
+                <div class="sensor-input">
+                    <div class="input-header">
+                        <span>Turbidity</span>
+                        <span class="input-value" id="val-tur">5.0 NTU</span>
+                    </div>
+                    <input type="range" id="input-tur" min="0" max="20" step="0.5" value="5.0">
+                    <div class="sensor-info">High turbidity suggests sediment disturbance</div>
+                </div>
+
+                <!-- Salinity -->
+                <div class="sensor-input">
+                    <div class="input-header">
+                        <span>Salinity</span>
+                        <span class="input-value" id="val-sal">0 ppt</span>
+                    </div>
+                    <input type="range" id="input-sal" min="0" max="35" step="0.5" value="0">
+                    <div class="sensor-info">Freshwater (< 0.5 ppt) is highest risk</div>
+                </div>
+
+                <!-- pH -->
+                <div class="sensor-input">
+                    <div class="input-header">
+                        <span>pH Level</span>
+                        <span class="input-value" id="val-ph">7.0</span>
+                    </div>
+                    <input type="range" id="input-ph" min="1" max="14" step="0.1" value="7.0">
+                    <div class="sensor-info">Neutral to slightly acidic favored</div>
+                </div>
+
+                <!-- Dissolved Oxygen -->
+                <div class="sensor-input">
+                    <div class="input-header">
+                        <span>Dissolved Oxygen</span>
+                        <span class="input-value" id="val-do">6.0 mg/L</span>
+                    </div>
+                    <input type="range" id="input-do" min="0" max="14" step="0.1" value="6.0">
+                    <div class="sensor-info">Amoeba is aerobic; thrives in warm (often low DO) water</div>
+                </div>
+
+                <!-- Air Quality -->
+                <div class="sensor-input">
+                    <div class="input-header">
+                        <span>Air Quality (PM2.5)</span>
+                        <span class="input-value" id="val-air">35 µg/m³</span>
+                    </div>
+                    <input type="range" id="input-air" min="0" max="300" step="1" value="35">
+                    <div class="sensor-info">Dust can transport cysts into water</div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Reference Data & Pathology</h2>
+            <div style="font-size: 0.9rem; color: #555;">
+                <p><strong>Primary Amoebic Meningoencephalitis (PAM)</strong> is a rare but nearly always fatal infection caused by the amoeba <em>Naegleria fowleri</em>. The amoeba is thermophilic, meaning it thrives in heat.</p>
+                <p><strong>Key Predictors:</strong> The most critical factors are high water temperature and lack of disinfection (Chlorine). High salinity (salt water) essentially eliminates the risk.</p>
+                <p><em>Note: This tool provides a probabilistic assessment based on environmental suitability. It cannot confirm the actual presence of the organism, which requires PCR laboratory testing.</em></p>
+            </div>
+        </div>
+    </main>
+
+    <aside class="dashboard">
+        <div class="card">
+            <h2>Risk Assessment</h2>
+            <div class="gauge-container">
+                <canvas id="riskGauge"></canvas>
+                <div class="risk-score-display">
+                    <div class="risk-number" id="score-text">0%</div>
+                    <div class="risk-label" id="risk-label">Analyzing</div>
+                </div>
+            </div>
+            <div id="risk-bar" style="height: 6px; background: #eee; border-radius: 3px; margin-top: 10px; overflow: hidden;">
+                <div id="risk-fill" style="width: 0%; height: 100%; background: var(--success); transition: all 0.5s;"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Analysis Log</h2>
+            <ul class="analysis-list" id="analysis-log">
+                <!-- Log items injected via JS -->
+            </ul>
+        </div>
+    </aside>
+</div>
+
+<script>
+    // Configuration
+    const inputs = {
+        temp: document.getElementById('input-temp'),
+        cl: document.getElementById('input-cl'),
+        tur: document.getElementById('input-tur'),
+        sal: document.getElementById('input-sal'),
+        ph: document.getElementById('input-ph'),
+        do: document.getElementById('input-do'),
+        air: document.getElementById('input-air')
+    };
+
+    const displays = {
+        temp: document.getElementById('val-temp'),
+        cl: document.getElementById('val-cl'),
+        tur: document.getElementById('val-tur'),
+        sal: document.getElementById('val-sal'),
+        ph: document.getElementById('val-ph'),
+        do: document.getElementById('val-do'),
+        air: document.getElementById('val-air')
+    };
+
+    const ui = {
+        scoreText: document.getElementById('score-text'),
+        riskLabel: document.getElementById('risk-label'),
+        riskFill: document.getElementById('risk-fill'),
+        log: document.getElementById('analysis-log')
+    };
+
+    // Chart.js Gauge Setup
+    let gaugeChart;
+
+    function initChart() {
+        const ctx = document.getElementById('riskGauge').getContext('2d');
+        gaugeChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                datasets: [{
+                    data: [0, 100],
+                    backgroundColor: ['#2a9d8f', '#eee'],
+                    borderWidth: 0,
+                    circumference: 180,
+                    rotation: 270,
+                    cutout: '80%'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { tooltip: { enabled: false } },
+                animation: { animateScale: true, animateRotate: true }
+            }
+        });
+    }
+
+    // Logic Engine
+    function calculateRisk() {
+        const data = {
+            temp: parseFloat(inputs.temp.value),
+            cl: parseFloat(inputs.cl.value),
+            tur: parseFloat(inputs.tur.value),
+            sal: parseFloat(inputs.sal.value),
+            ph: parseFloat(inputs.ph.value),
+            do: parseFloat(inputs.do.value),
+            air: parseFloat(inputs.air.value)
+        };
+
+        let score = 0;
+        let logs = [];
+        let overrideSafe = false;
+
+        // 1. Critical Inhibitors (Safety Overrides)
+        
+        // Chlorine Check
+        if (data.cl >= 0.5) {
+            overrideSafe = true;
+            logs.push({type: 'safe', msg: `Residual Chlorine (${data.cl} mg/L) is sufficient to inhibit Naegleria.`});
+        } else if (data.cl > 0.1) {
+            logs.push({type: 'warning', msg: `Chlorine (${data.cl} mg/L) is low. >0.5 mg/L recommended.`});
+        } else {
+            logs.push({type: 'danger', msg: `Chlorine is negligible. No chemical barrier.`});
+            score += 25; // Base risk for untreated water
+        }
+
+        // Salinity Check
+        if (data.sal > 20) {
+            overrideSafe = true;
+            logs.push({type: 'safe', msg: `High salinity (${data.sal} ppt) prevents survival.`});
+        } else if (data.sal > 5) {
+            logs.push({type: 'safe', msg: `Brackish water reduces survival rate.`});
+        } else {
+            score += 10; // Freshwater factor
+        }
+
+        // Temperature (The Driver)
+        // N. fowleri grows best at 35-46°C. Can survive 25-46°C.
+        // It's thermophilic.
+        let tempScore = 0;
+        if (data.temp < 20) {
+            logs.push({type: 'safe', msg: `Temperature (${data.temp}°C) is too cold for active proliferation.`});
+        } else if (data.temp >= 20 && data.temp < 25) {
+            tempScore = 20;
+            logs.push({type: 'warning', msg: `Temp (${data.temp}°C) allows survival, though growth is slow.`});
+        } else if (data.temp >= 25 && data.temp < 30) {
+            tempScore = 60;
+            logs.push({type: 'warning', msg: `Temp (${data.temp}°C) is entering the high-risk growth zone.`});
+        } else if (data.temp >= 30 && data.temp <= 46) {
+            tempScore = 100;
+            logs.push({type: 'danger', msg: `CRITICAL: Temp (${data.temp}°C) is optimal for rapid amoeba breeding.`});
+        } else if (data.temp > 46 && data.temp < 50) {
+            tempScore = 40;
+            logs.push({type: 'warning', msg: `Temp (${data.temp}°C) is extremely hot, may start to inhibit growth.`});
+        } else {
+            logs.push({type: 'safe', msg: `Temp (${data.temp}°C) is high enough to thermally inactivate amoeba.`});
+        }
+
+        if (!overrideSafe) score += (tempScore * 0.5); // Temp is 50% of the weight
+
+        // Turbidity (Sediment)
+        // Amoeba lives in sediment. Disturbance (turbidity) mixes it into water column.
+        if (data.tur > 5) {
+            if (!overrideSafe) score += 15;
+            logs.push({type: 'danger', msg: `High Turbidity (${data.tur} NTU) suggests sediment disturbance/risk.`});
+        }
+
+        // Dissolved Oxygen & Stagnation
+        // Lower DO often correlates with warmer, stagnant water which they like, 
+        // BUT they are aerobic.
+        if (data.do < 3) {
+             logs.push({type: 'warning', msg: `Low DO suggests stagnation, which can favor thermophilic amoeba over others.`});
+        }
+
+        // pH Level
+        // Can survive 4.6-9.5
+        if (data.ph < 5 || data.ph > 9) {
+            if (!overrideSafe) score -= 10; // Extreme pH is slightly inhibitory
+        }
+
+        // Air Quality (Vector)
+        if (data.air > 100) {
+            if (!overrideSafe) score += 5;
+            logs.push({type: 'warning', msg: `High particulate matter may transport cysts via dust.`});
+        }
+
+        // Final Calculation
+        if (overrideSafe) score = 0;
+        score = Math.min(100, Math.max(0, score));
+
+        updateUI(score, logs);
+    }
+
+    function updateUI(score, logs) {
+        // Update Gauge
+        gaugeChart.data.datasets[0].data = [score, 100 - score];
+        
+        let color = '#2a9d8f'; // Safe
+        let label = 'Low Risk';
+        let cssClass = 'risk-low';
+
+        if (score > 20) { color = '#fca311'; label = 'Moderate Risk'; cssClass = 'risk-moderate'; }
+        if (score > 60) { color = '#e76f51'; label = 'High Risk'; cssClass = 'risk-high'; }
+        if (score > 85) { color = '#e63946'; label = 'CRITICAL RISK'; cssClass = 'risk-critical'; }
+
+        gaugeChart.data.datasets[0].backgroundColor = [color, '#eee'];
+        gaugeChart.update();
+
+        // Update Text
+        ui.scoreText.innerText = Math.round(score) + '%';
+        ui.scoreText.className = 'risk-number ' + cssClass;
+        
+        ui.riskLabel.innerText = label;
+        ui.riskLabel.className = 'risk-label ' + cssClass;
+
+        ui.riskFill.style.width = score + '%';
+        ui.riskFill.style.backgroundColor = color;
+
+        // Update Log
+        ui.log.innerHTML = '';
+        logs.forEach(item => {
+            const li = document.createElement('li');
+            li.className = `analysis-item ${item.type}`;
+            li.innerText = item.msg;
+            ui.log.appendChild(li);
+        });
+    }
+
+    // Event Listeners
+    Object.keys(inputs).forEach(key => {
+        inputs[key].addEventListener('input', (e) => {
+            displays[key].innerText = e.target.value + (
+                key === 'temp' ? '°C' : 
+                key === 'cl' ? ' mg/L' : 
+                key === 'tur' ? ' NTU' : 
+                key === 'sal' ? ' ppt' :
+                key === 'do' ? ' mg/L' :
+                key === 'air' ? ' µg/m³' : ''
+            );
+            calculateRisk();
+        });
+    });
+
+    // Initialize
+    window.onload = () => {
+        initChart();
+        calculateRisk();
+    };
+
+    // --- Cloud Integration Feature (Demo Mode) ---
+    let cloudInterval = null;
+    let isCloudMode = false;
+    let demoStep = 0;
+
+    function toggleCloudMode() {
+        isCloudMode = !isCloudMode;
+        const btn = document.getElementById('cloudBtn');
+        const text = document.getElementById('cloudText');
+        const inputs = document.querySelectorAll('.sensor-input');
+
+        if (isCloudMode) {
+            btn.classList.add('active', 'pulse');
+            text.innerText = "Syncing...";
+            
+            // Lock inputs visually
+            inputs.forEach(div => div.classList.add('locked'));
+            
+            // Start Demo Loop
+            demoStep = 0;
+            fetchCloudData(); // Immediate fetch
+            cloudInterval = setInterval(fetchCloudData, 4000); // 4 seconds per scenario
+        } else {
+            btn.classList.remove('active', 'pulse');
+            text.innerText = "Connect Cloud";
+            
+            // Unlock inputs
+            inputs.forEach(div => div.classList.remove('locked'));
+            
+            clearInterval(cloudInterval);
+        }
+    }
+
+    function fetchCloudData() {
+        const btnText = document.getElementById('cloudText');
+        btnText.innerText = "Receiving...";
+        
+        setTimeout(() => {
+            // DEMO SCENARIOS: Cycle through specific states to demonstrate logic
+            const scenarios = [
+                // 1. Safe State: Cool water, good chlorine
+                { temp: 22.0, cl: 0.8, tur: 1.5, sal: 0.0, ph: 7.2, do: 7.5, air: 25 },
+                
+                // 2. Warning: Water warming up, chlorine dropping
+                { temp: 28.5, cl: 0.3, tur: 3.0, sal: 0.0, ph: 7.4, do: 6.0, air: 45 },
+                
+                // 3. Danger: Optimal temp for Amoeba, no chlorine
+                { temp: 36.0, cl: 0.0, tur: 4.5, sal: 0.0, ph: 7.0, do: 4.5, air: 65 },
+                
+                // 4. Critical: High temp + sediment disturbance (Turbidity)
+                { temp: 42.0, cl: 0.0, tur: 12.0, sal: 0.0, ph: 6.8, do: 3.5, air: 85 },
+                
+                // 5. Safety Override: High Salinity (Kill Switch demo)
+                { temp: 38.0, cl: 0.1, tur: 5.0, sal: 28.0, ph: 8.1, do: 5.0, air: 40 }
+            ];
+
+            // Select current scenario based on step
+            const current = scenarios[demoStep % scenarios.length];
+            demoStep++;
+
+            // Update UI & Risk Engine
+            updateSensor('temp', current.temp);
+            updateSensor('cl', current.cl);
+            updateSensor('tur', current.tur);
+            updateSensor('sal', current.sal);
+            updateSensor('ph', current.ph);
+            updateSensor('do', current.do);
+            updateSensor('air', current.air);
+
+            calculateRisk();
+            
+            btnText.innerText = "Live Cloud";
+        }, 600); // Simulated latency
+    }
+
+    function updateSensor(key, value) {
+        const input = document.getElementById('input-' + key);
+        const display = document.getElementById('val-' + key);
+        
+        if (input && display) {
+            input.value = value;
+            // Trigger the display update logic
+            let unit = '';
+            if (key === 'temp') unit = '°C';
+            if (key === 'cl' || key === 'do') unit = ' mg/L';
+            if (key === 'tur') unit = ' NTU';
+            if (key === 'sal') unit = ' ppt';
+            if (key === 'air') unit = ' µg/m³';
+            
+            display.innerText = value + unit;
+        }
+    }
+</script>
+</body>
+</html>
